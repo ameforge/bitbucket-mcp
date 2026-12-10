@@ -55,7 +55,7 @@ export const registerBranchTools = (server, bbRequest) => {
         name_filter: z
           .string()
           .optional()
-          .describe("Part of the branch name, e.g. KJMTP2-7024 or release"),
+          .describe("Part of the branch name, e.g. ABC-101 or release"),
         repo_slug,
         workspace,
       }),
@@ -160,7 +160,7 @@ export const registerBranchTools = (server, bbRequest) => {
     server,
     "get_diff",
     {
-      description: `Unified diff for from_ref..to_ref, where from_ref is the new side and to_ref the base, plus per-file stats. Diff text over ${MAX_DIFF_CHARS} characters is cut and marked truncated`,
+      description: `Unified diff for from_ref..to_ref, where from_ref is the new side and to_ref the base, plus per-file stats. Diff text over ${MAX_DIFF_CHARS} characters is cut and marked truncated with diff_next_offset; pass it as offset to read on`,
       inputSchema: z.object({
         context: z
           .number()
@@ -172,6 +172,14 @@ export const registerBranchTools = (server, bbRequest) => {
           .string()
           .describe("New side: branch, tag or commit, e.g. feature/x"),
         ignore_whitespace: z.boolean().default(false),
+        offset: z
+          .number()
+          .int()
+          .min(0)
+          .optional()
+          .describe(
+            "Character offset into the diff text; pass diff_next_offset from a truncated result",
+          ),
         repo_slug,
         to_ref: z
           .string()
@@ -187,6 +195,7 @@ export const registerBranchTools = (server, bbRequest) => {
         workspace,
         ignore_whitespace = false,
         context = 3,
+        offset = 0,
       },
       bb,
     ) => {
@@ -204,9 +213,13 @@ export const registerBranchTools = (server, bbRequest) => {
           {text: true},
         ),
       ]);
-      const {content, truncated} = capText(diff ?? "", MAX_DIFF_CHARS);
+      const {content, truncated} = capText(
+        (diff ?? "").slice(offset),
+        MAX_DIFF_CHARS,
+      );
       return {
         diff: content,
+        diff_next_offset: truncated ? offset + content.length : null,
         diff_truncated: truncated,
         files_changed: files.values.map(fileStat),
         files_truncated: files.truncated,

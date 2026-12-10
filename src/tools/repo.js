@@ -128,8 +128,16 @@ export const registerRepoTools = (server, bbRequest) => {
     server,
     "get_file",
     {
-      description: `Read a file at a branch, tag or commit. Text over ${MAX_FILE_CHARS} characters is cut and marked truncated; binary files return no content`,
+      description: `Read a file at a branch, tag or commit. Text over ${MAX_FILE_CHARS} characters is cut and marked truncated with next_offset; pass it as offset to read on. Binary files return no content`,
       inputSchema: z.object({
+        offset: z
+          .number()
+          .int()
+          .min(0)
+          .optional()
+          .describe(
+            "Character offset to start from; pass next_offset from a truncated result",
+          ),
         path: z.string().describe("Path from the repo root, e.g. src/app.js"),
         ref: z
           .string()
@@ -139,7 +147,7 @@ export const registerRepoTools = (server, bbRequest) => {
         workspace,
       }),
     },
-    async ({repo_slug, path, ref, workspace}, bb) => {
+    async ({repo_slug, path, ref, workspace, offset = 0}, bb) => {
       const base = repoPath(workspace, repo_slug);
       const {wanted, resolved} = await srcRef(bb, base, ref);
       const filePath = srcPath(path);
@@ -150,11 +158,13 @@ export const registerRepoTools = (server, bbRequest) => {
         {text: true},
       );
       const binary = text.includes("\u0000");
+      const page = binary
+        ? {binary: true, content: null, truncated: false}
+        : capText(text.slice(offset), MAX_FILE_CHARS);
       return {
-        ...(binary
-          ? {binary: true, content: null, truncated: false}
-          : capText(text, MAX_FILE_CHARS)),
+        ...page,
         html_url: `https://bitbucket.org/${workspaceOf(workspace)}/${repo_slug}/src/${resolved}/${path}`,
+        next_offset: page.truncated ? offset + page.content.length : null,
         path,
         ref: wanted,
         resolved_ref: resolved,

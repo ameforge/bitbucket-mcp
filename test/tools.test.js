@@ -37,6 +37,27 @@ test("get_file returns no content for a binary file", async () => {
   assert.equal(out.content, null);
 });
 
+test("get_file reads a long file in pages through next_offset", async () => {
+  const body = [[`${REPO}/src/`, `${"a".repeat(100_000)}tail`]];
+  const first = await runTool(
+    registerRepoTools,
+    "get_file",
+    {path: "big.txt", ref: "main", ...ws},
+    body,
+  );
+  assert.equal(first.out.truncated, true);
+  assert.equal(first.out.next_offset, 100_000);
+  const {out} = await runTool(
+    registerRepoTools,
+    "get_file",
+    {offset: first.out.next_offset, path: "big.txt", ref: "main", ...ws},
+    body,
+  );
+  assert.equal(out.content, "tail");
+  assert.equal(out.truncated, false);
+  assert.equal(out.next_offset, null);
+});
+
 test("get_diff sends context and ignore_whitespace to the diff itself", async () => {
   const {requests} = await runTool(
     registerBranchTools,
@@ -59,6 +80,26 @@ test("get_diff sends context and ignore_whitespace to the diff itself", async ()
     ),
     requests.join("\n"),
   );
+});
+
+test("get_diff reads a long diff in pages through diff_next_offset", async () => {
+  const body = [
+    [`${REPO}/diffstat/`, {values: []}],
+    [`${REPO}/diff/`, `${"a".repeat(100_000)}tail`],
+  ];
+  const args = {from_ref: "feature/x", to_ref: "main", ...ws};
+  const first = await runTool(registerBranchTools, "get_diff", args, body);
+  assert.equal(first.out.diff_truncated, true);
+  assert.equal(first.out.diff_next_offset, 100_000);
+  const {out} = await runTool(
+    registerBranchTools,
+    "get_diff",
+    {...args, offset: first.out.diff_next_offset},
+    body,
+  );
+  assert.equal(out.diff, "tail");
+  assert.equal(out.diff_truncated, false);
+  assert.equal(out.diff_next_offset, null);
 });
 
 test("get_branch stops counting behind commits at the page cap", async () => {

@@ -88,12 +88,12 @@ Read:
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `list_repos`       | Repositories sorted by slug, filtered by `project_key` or `name_filter`                                                                                |
 | `get_repo`         | Default branch, clone URLs, 5 recent commits, open PR count                                                                                            |
-| `get_file`         | File content at `ref`; over 100,000 characters it is cut, a binary file returns no content                                                             |
+| `get_file`         | File content at `ref`; over 100,000 characters it is cut and `next_offset` is set, pass it as `offset` to read on; a binary file returns no content    |
 | `list_files`       | Files and folders directly inside `path` at `ref`, with file sizes                                                                                     |
 | `list_branches`    | Branches with their last commit, newest first, filtered by `name_filter`                                                                               |
 | `get_branch`       | Head commit, whether it is the default branch, commits behind the default branch                                                                       |
 | `compare_branches` | Commits ahead and behind (up to 100 listed each way) and files changed between `source` and `target`                                                   |
-| `get_diff`         | Unified diff and per-file stats for `from_ref..to_ref`; diff text over 100,000 characters is cut                                                       |
+| `get_diff`         | Unified diff and per-file stats for `from_ref..to_ref`; over 100,000 characters the diff is cut, pass `diff_next_offset` as `offset` to read on        |
 | `get_commits`      | Commits from `branch`, filtered by `since` and `author`, up to `max_results`                                                                           |
 | `get_build_status` | Build and CI results reported on the head commit of a branch, or on a commit                                                                           |
 | `list_prs`         | PRs by `state` (`OPEN`, `MERGED`, `DECLINED`, `ALL`) and `author`, up to 100 per state                                                                 |
