@@ -154,7 +154,7 @@ Questions or issues? Email [PNam](mailto:pnamhn16@gmail.com).
 
 If this project helps you, consider buying me a coffee:
 
-<img src="https://raw.githubusercontent.com/ameforge/atlassian-mcp/main/docs/buy-me-a-coffee.jpg" alt="Buy Me A Coffee" width="300">
+<a href="https://me.momo.vn/vRUdCZs1CXtZuNuj" target="_blank"><img src="https://img.shields.io/badge/MoMo-Buy%20me%20a%20coffee-A50064?style=for-the-badge" alt="Donate via MoMo"></a>
 
 ---
 
