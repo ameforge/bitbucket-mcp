@@ -24,9 +24,6 @@ const enc = encodeURIComponent;
 export const repoPath = (workspace, slug) =>
   `/repositories/${enc(workspaceOf(workspace))}/${enc(slug)}`;
 
-// A diff spec keeps its "/" and ".." so branch names like feature/x stay readable to Bitbucket.
-export const specPath = (from, to) => encodeURI(`${from}..${to}`);
-
 /** A value for Bitbucket's `q` filter, quoted so user input cannot end the string. */
 export const quoteQ = (value) => `"${value.replace(/[\\"]/g, "\\$&")}"`;
 

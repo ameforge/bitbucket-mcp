@@ -1,5 +1,6 @@
 import {z} from "zod";
 import {defineTool} from "../define-tool.js";
+import {commitOf, diffSpec} from "../refs.js";
 import {
   capText,
   commitInfo,
@@ -9,7 +10,6 @@ import {
   quoteQ,
   repo_slug,
   repoPath,
-  specPath,
   workspace,
 } from "../util.js";
 
@@ -27,22 +27,6 @@ const commitsBetween = (bb, base, include, exclude, pagelen, pages) =>
     `${base}/commits?include=${enc(include)}&exclude=${enc(exclude)}&pagelen=${pagelen}`,
     pages,
   );
-
-// The branch is tried first: a branch name like "cafe1234" or "2024a01" also looks like a hash.
-const commitOf = async (bb, base, ref) => {
-  try {
-    return (
-      await bb("GET", `${base}/refs/branches/${enc(ref)}?fields=target.hash`)
-    ).target.hash;
-  } catch (err) {
-    if (
-      /^[0-9a-f]{7,40}$/i.test(ref) &&
-      /^Bitbucket API 404\b/.test(err.message)
-    )
-      return ref;
-    throw err;
-  }
-};
 
 export const registerBranchTools = (server, bbRequest) => {
   defineTool(
@@ -139,7 +123,7 @@ export const registerBranchTools = (server, bbRequest) => {
         commitsBetween(bb, base, target, source, 50, LIST_PAGES),
         paginate(
           bb,
-          `${base}/diffstat/${specPath(source, target)}?pagelen=100`,
+          `${base}/diffstat/${diffSpec(source, target)}?pagelen=100`,
         ),
       ]);
       return {
@@ -200,7 +184,7 @@ export const registerBranchTools = (server, bbRequest) => {
       bb,
     ) => {
       const base = repoPath(workspace, repo_slug);
-      const spec = specPath(from_ref, to_ref);
+      const spec = diffSpec(from_ref, to_ref);
       const [files, diff] = await Promise.all([
         paginate(
           bb,

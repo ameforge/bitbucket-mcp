@@ -1,5 +1,6 @@
 import {z} from "zod";
 import {defineTool} from "../define-tool.js";
+import {srcRef} from "../refs.js";
 import {
   capText,
   commitInfo,
@@ -12,21 +13,6 @@ import {
 } from "../util.js";
 
 const MAX_FILE_CHARS = 100_000;
-
-const srcRef = async (bb, base, ref) => {
-  const wanted = ref || (await bb("GET", base)).mainbranch?.name || "HEAD";
-  // The src endpoint cannot take a branch name with "/" in the path, so it is read at its head commit.
-  if (wanted.includes("/")) {
-    try {
-      const branch = await bb(
-        "GET",
-        `${base}/refs/branches/${encodeURIComponent(wanted)}?fields=target.hash`,
-      );
-      return {resolved: branch?.target?.hash ?? wanted, wanted};
-    } catch {}
-  }
-  return {resolved: wanted, wanted};
-};
 
 const srcPath = (path) =>
   path
@@ -163,7 +149,7 @@ export const registerRepoTools = (server, bbRequest) => {
         : capText(text.slice(offset), MAX_FILE_CHARS);
       return {
         ...page,
-        html_url: `https://bitbucket.org/${workspaceOf(workspace)}/${repo_slug}/src/${resolved}/${path}`,
+        html_url: `https://bitbucket.org/${workspaceOf(workspace)}/${repo_slug}/src/${encodeURIComponent(resolved)}/${filePath}`,
         next_offset: page.truncated ? offset + page.content.length : null,
         path,
         ref: wanted,

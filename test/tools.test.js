@@ -26,6 +26,26 @@ test("get_file reads a branch with a slash at its head commit", async () => {
   assert.equal(out.resolved_ref, "abc123");
 });
 
+test("get_file reports a failed branch lookup instead of reading a wrong path", async () => {
+  const {isError, out, requests} = await runTool(
+    registerRepoTools,
+    "get_file",
+    {path: "a.js", ref: "feature/x", ...ws},
+    [
+      [
+        `${REPO}/refs/branches/`,
+        () => {
+          throw new Error("Bitbucket API 401: Token expired");
+        },
+      ],
+      [`${REPO}/src/`, "hello"],
+    ],
+  );
+  assert.equal(isError, true);
+  assert.equal(out, "Bitbucket API 401: Token expired");
+  assert.equal(requests.length, 1);
+});
+
 test("get_file returns no content for a binary file", async () => {
   const {out} = await runTool(
     registerRepoTools,
@@ -79,6 +99,25 @@ test("get_diff sends context and ignore_whitespace to the diff itself", async ()
       `GET ${REPO}/diff/feature/x..main?context=10&ignore_whitespace=true`,
     ),
     requests.join("\n"),
+  );
+});
+
+test("get_diff keeps a # in a branch name", async () => {
+  const {requests} = await runTool(
+    registerBranchTools,
+    "get_diff",
+    {from_ref: "fix/#12-login", to_ref: "main", ...ws},
+    [
+      [`${REPO}/diffstat/`, {values: []}],
+      [`${REPO}/diff/`, "diff --git"],
+    ],
+  );
+  assert.deepEqual(
+    requests.map((r) => r.split("?")[0]),
+    [
+      `GET ${REPO}/diffstat/fix/%2312-login..main`,
+      `GET ${REPO}/diff/fix/%2312-login..main`,
+    ],
   );
 });
 
